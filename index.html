@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f6ef">
+<title>أوردراتي ♡</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#223a30;background:#f5f6ef;line-height:1.55;--green:#245941;--line:#dce5db;--muted:#51675c}
+*{box-sizing:border-box}body{margin:0}main{width:min(880px,100%);margin:auto;padding:34px 18px 48px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.04em}h2{font-size:21px}small,.muted{color:var(--muted)}button,input,textarea,select{font:inherit;color:inherit}button{border:1px solid transparent;cursor:pointer;border-radius:10px;padding:8px 14px;background:#edf3eb;font-weight:650}button:hover{filter:brightness(.96)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #45785e;outline-offset:2px}
+.primary,[aria-pressed=true]{background:var(--green);color:#fff}.danger{color:#963f37;background:#fbefed}.danger:disabled{opacity:.45;cursor:default}
+.hero{background:#e1ebde;border:1px solid #d5e3d2;border-radius:24px;padding:clamp(20px,5vw,36px);margin-bottom:24px}.hero p{margin-top:5px}.row,.hero,.card-head,.footer,.item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.hero button{border-radius:12px;padding:12px 20px}
+.controls,.card,dialog{background:#fff;border:1px solid var(--line);border-radius:18px}.controls{padding:16px;margin:10px 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.filters button{font-size:14px;padding:6px 11px}
+label{display:grid;gap:5px;font-size:14px;font-weight:650}input,select,textarea{display:block;width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd8ce;border-radius:9px;background:#fff}textarea{resize:vertical;min-height:66px}
+.card{padding:18px;margin:10px 0}.card h3{font-size:21px;overflow-wrap:anywhere}.card-head{align-items:flex-start}.card-head>div{min-width:0}.pill{display:inline-block;font-size:13px;color:#27563f;background:#e8f2e7;border-radius:999px;padding:4px 10px}.place,.note,.item strong{overflow-wrap:anywhere}.note{white-space:pre-wrap;margin-top:9px}.age{color:#3c624d;font-weight:650}.details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:650;color:var(--green)}.items{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.item{background:#f6f8f3;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.item small{display:block}.item button,.card-head button{font-size:13px;padding:5px 10px}
+.footer{justify-content:center;margin-top:22px}.empty,.notice{padding:16px;border:1px dashed var(--line);border-radius:12px;text-align:center}.notice{margin-bottom:12px;background:#fff8e8;color:#694723}.notice:empty,[hidden]{display:none}
+dialog{padding:0;width:min(610px,calc(100% - 24px));max-height:calc(100% - 24px);color:inherit}dialog::backdrop{background:#142b20a1}dialog form{padding:20px;display:grid;gap:14px}.entry{padding:12px;background:#f4f7f1;border:1px solid var(--line);border-radius:12px;margin-top:8px}.entry .grid{margin-top:8px}.entry button{font-size:13px;padding:4px 9px}.dialog-actions{background:#fff;position:sticky;bottom:0;padding:10px 0}.dialog-actions .row{justify-content:flex-start}
+@media(max-width:440px){main{padding:18px 12px 34px}.hero{margin-bottom:17px}.card{padding:13px}.grid{gap:8px}.entry .grid{grid-template-columns:1fr}}
+.reorder{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:6px;margin-top:10px}.reorder[hidden]{display:none}.reorder button{min-width:44px}.reorder button:disabled{opacity:.45;cursor:default}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div><h1>أوردراتي ♡</h1><p class="muted">فواتيرك وخدماتك وجلساتك في مكان واحد</p></div><button type="button" class="primary" id="add">＋ فاتورة جديدة</button></header>
+<p id="notice" class="notice" role="status"></p>
+<section aria-labelledby="listTitle">
+<div class="row"><h2 id="listTitle">الفواتير</h2><small id="count"></small></div>
+<div class="controls">
+<div class="grid"><label>رقم الفاتورة<input id="search" type="search" placeholder="ابحثي بالرقم" autocomplete="off"></label>
+<label>المكان<select id="placeFilter"></select></label></div>
+<div class="filters" aria-label="حالة الفاتورة"><button data-filter="all" aria-pressed="true">الكل</button><button data-filter="pending" aria-pressed="false">متبقي فيها</button><button data-filter="done" aria-pressed="false">مكتملة</button></div>
+</div>
+<div id="invoices"></div>
+</section>
+<footer class="footer"><button id="export">تنزيل نسخة احتياطية</button><button id="import">استرجاع نسخة</button><input id="file" type="file" accept=".json,application/json" hidden><small>الحفظ على هذا المتصفح</small></footer>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+<form id="invoiceForm">
+<div class="row"><h2 id="editorTitle">فاتورة جديدة</h2><button type="button" id="close">إلغاء</button></div>
+<div class="grid"><label>رقم الفاتورة<input id="number" required autocomplete="off"></label>
+<label>تاريخ الشراء<input id="purchase" type="date" required></label></div>
+<label>المكان (اختياري)<input id="place" list="places" autocomplete="off" placeholder="اختاري مكانًا أو اكتبي اسمًا جديدًا"></label>
+<label>ملاحظات الفاتورة (اختياري)<textarea id="note"></textarea></label>
+<section aria-labelledby="servicesTitle"><div class="row"><h3 id="servicesTitle">الخدمات والجلسات</h3><button type="button" id="addItem">＋ خدمة أو جلسة</button></div>
+<div id="reorder" class="reorder" hidden><label>ترتيب البنود<select id="entryOrder"></select></label><button type="button" id="moveUp" aria-label="حرّكي البند للأعلى">↑</button><button type="button" id="moveDown" aria-label="حرّكي البند للأسفل">↓</button></div>
+<div id="entries"></div></section>
+<p id="formNotice" class="notice" role="alert"></p>
+<div class="row dialog-actions"><button class="primary" type="submit">حفظ الفاتورة</button><button type="button" class="danger" id="deleteInvoice" hidden>حذف الفاتورة</button></div>
+</form>
+</dialog>
+<datalist id="places"></datalist><datalist id="services"></datalist>
+<template id="entryTemplate"><div class="entry"><div class="item-head"><strong class="entryTitle"></strong><button type="button" class="danger remove">حذف البند</button></div><div class="grid"><label>الخدمة أو الجلسة<input class="service" list="services" required autocomplete="off" placeholder="اختاري خدمة أو اكتبي اسمًا جديدًا"></label><label>تاريخ الاستعمال (اختياري)<input class="usedOn" type="date"></label></div></div></template>
+<script>
+'use strict'
+const OLD_KEY = 'ruba_orders_v1'
+const KEY = 'ruba_orders_v2'
+const $ = id => document.getElementById(id)
+const isText = value => typeof value === 'string'
+const filled = value => isText(value) && Boolean(value.trim())
+const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2)
+const pad = value => String(value).padStart(2, '0')
+function today() {
+  const now = new Date()
+  return [now.getFullYear(), pad(now.getMonth() + 1), pad(now.getDate())].join('-')
+}
+function dateObject(value) {
+  return new Date(value + 'T00:00:00Z')
+}
+function validDate(value) {
+  if (!isText(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false
+  const date = dateObject(value)
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value
+}
+const formatDate = value => value.split('-').reverse().join('/')
+const normalizeNumber = value => value.trim().replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15))
+function age(value, current = today()) {
+  if (value === current) return 'اشتريتيها اليوم'
+  if (value > current) return 'تاريخ الشراء قادم'
+  const [year, month, day] = value.split('-').map(Number)
+  const [currentYear, currentMonth] = current.split('-').map(Number)
+  let months = (currentYear - year) * 12 + currentMonth - month
+  function anniversary(offset) {
+    const date = dateObject(value)
+    date.setUTCDate(1)
+    date.setUTCMonth(date.getUTCMonth() + offset + 1, 0)
+    date.setUTCDate(Math.min(day, date.getUTCDate()))
+    return date
+  }
+  if (anniversary(months) > dateObject(current)) months -= 1
+  const days = Math.round((dateObject(current) - anniversary(months)) / 86400000)
+  const weeks = Math.floor(days / 7)
+  function period(count, singular, dual, plural) {
+    return count === 1 ? singular : count === 2 ? dual : count + ' ' + (count <= 10 ? plural : singular)
+  }
+  const parts = []
+  if (months) parts.push(period(months, 'شهر', 'شهرين', 'أشهر'))
+  if (weeks) parts.push(period(weeks, 'أسبوع', 'أسبوعين', 'أسابيع'))
+  if (days % 7) parts.push(period(days % 7, 'يوم', 'يومين', 'أيام'))
+  return 'من قبل ' + parts.join(' و')
+}
+const unique = values => [...new Set(values)]
+const uniqueBy = (values, key) => unique(values.map(key)).length === values.length
+const validEntry = item => item && filled(item.id) && filled(item.name) &&
+  (item.usedOn === '' || validDate(item.usedOn))
+const validInvoice = invoice => invoice && filled(invoice.id) && filled(invoice.number) &&
+  isText(invoice.place) && isText(invoice.note) && validDate(invoice.purchaseDate) &&
+  Array.isArray(invoice.items) && invoice.items.every(validEntry) && uniqueBy(invoice.items, item => item.id)
+const validOld = order => order && filled(order.id) && filled(order.number) && isText(order.type) &&
+  isText(order.description) && validDate(order.purchaseDate) && typeof order.used === 'boolean' &&
+  (order.used ? validDate(order.usageDate) : order.usageDate === '')
+function decode(data) {
+  if (Array.isArray(data)) {
+    if (!data.every(validOld) || !uniqueBy(data, order => order.id)) throw new Error('Invalid legacy data')
+    data = {version: 2, services: ['جذور الأسنان'], places: [], invoices: data.map(order => ({
+      id: order.id, number: order.number, place: '', note: order.description, purchaseDate: order.purchaseDate,
+      items: [{id: order.id, name: order.type.trim() || 'خدمة', usedOn: order.usageDate}]
+    }))}
+  }
+  if (!data || data.version !== 2 || !Array.isArray(data.invoices) ||
+      !data.invoices.every(validInvoice) || !uniqueBy(data.invoices, invoice => invoice.id) ||
+      !Array.isArray(data.services) || !data.services.every(filled) ||
+      !Array.isArray(data.places) || !data.places.every(filled)) throw new Error('Invalid backup')
+  return {...data,
+    services: unique([...data.services, ...data.invoices.flatMap(invoice => invoice.items.map(item => item.name))]),
+    places: unique([...data.places, ...data.invoices.map(invoice => invoice.place).filter(Boolean)])
+  }
+}
+let data = {version: 2, services: ['جذور الأسنان'], places: [], invoices: []}
+let recovery = false
+let unreadable = null
+let statusFilter = 'all'
+let editing = null
+const notify = text => { $('notice').textContent = text }
+try {
+  const current = localStorage.getItem(KEY)
+  unreadable = current
+  if (current !== null) {
+    data = decode(JSON.parse(current))
+  } else {
+    const old = localStorage.getItem(OLD_KEY)
+    unreadable = old
+    if (old !== null) data = decode(JSON.parse(old))
+  }
+  unreadable = null
+} catch {
+  recovery = true
+  notify('تعذّرت قراءة السجل المحفوظ. استرجعي نسخة احتياطية صالحة لمتابعة التعديل.')
+}
+function save(next, {restore = false} = {}) {
+  if (recovery && !restore) return false
+  try {
+    if (recovery && unreadable !== null && localStorage.getItem(KEY) === unreadable) {
+      localStorage.setItem(KEY + '_recovery_' + uid(), unreadable)
+    }
+    localStorage.setItem(KEY, JSON.stringify(next))
+    data = next
+    recovery = false
+    unreadable = null
+    notify('')
+    render()
+    return true
+  } catch {
+    const text = 'تعذّر الحفظ في المتصفح. التغييرات السابقة ما زالت محفوظة.'
+    notify(text)
+    if ($('editor').open) $('formNotice').textContent = text
+    return false
+  }
+}
+function element(tag, value, className) {
+  const node = document.createElement(tag)
+  if (value !== undefined) node.textContent = value
+  if (className) node.className = className
+  return node
+}
+function button(value, action, className) {
+  const control = element('button', value, className)
+  control.type = 'button'
+  control.disabled = recovery
+  control.addEventListener('click', action)
+  return control
+}
+function status(invoice) {
+  const used = invoice.items.filter(item => item.usedOn).length
+  const total = invoice.items.length
+  return {used, total, done: total > 0 && used === total}
+}
+function replaceInvoice(invoice) {
+  return data.invoices.map(old => old.id === invoice.id ? invoice : old)
+}
+function render() {
+  const open = new Set([...$('invoices').querySelectorAll('details[open]')].map(detail => detail.dataset.id))
+  for (const key of ['services', 'places']) $(key).replaceChildren(...data[key].map(value => new Option(value, value)))
+  const previousPlace = $('placeFilter').value || 'all'
+  $('placeFilter').replaceChildren(new Option('كل الأماكن', 'all'), new Option('بدون مكان', 'none'),
+    ...[...data.places].sort((a, b) => a.localeCompare(b, 'ar')).map(value => new Option(value, 'place:' + value)))
+  const place = [...$('placeFilter').options].some(option => option.value === previousPlace) ? previousPlace : 'all'
+  $('placeFilter').value = place
+  $('add').disabled = recovery
+  $('export').disabled = recovery && unreadable === null
+  const query = normalizeNumber($('search').value)
+  const shown = data.invoices.filter(invoice => {
+    const {done, total} = status(invoice)
+    const matchesStatus = statusFilter === 'all' || (statusFilter === 'done' ? done : total > 0 && !done)
+    const matchesPlace = place === 'all' || place === (invoice.place ? 'place:' + invoice.place : 'none')
+    return matchesStatus && matchesPlace && normalizeNumber(invoice.number).includes(query)
+  }).sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate) || b.number.localeCompare(a.number, 'ar', {numeric: true}))
+  $('count').textContent = 'عرض ' + shown.length + ' من ' + data.invoices.length
+  for (const control of document.querySelectorAll('[data-filter]')) control.setAttribute('aria-pressed', control.dataset.filter === statusFilter)
+  $('invoices').replaceChildren(...shown.map(invoice => invoiceCard(invoice, open)))
+  if (!shown.length) $('invoices').append(element('p', data.invoices.length ? 'ما فيه فواتير تطابق البحث والتصفية.' : 'ما أضفتِ فواتير بعد.', 'empty muted'))
+}
+function invoiceCard(invoice, open) {
+  const card = element('article', undefined, 'card')
+  const head = element('div', undefined, 'card-head')
+  const identity = element('div')
+  const title = element('h3', '#' + invoice.number)
+  title.dir = 'auto'
+  identity.append(title)
+  if (invoice.place) identity.append(element('p', invoice.place, 'place'))
+  identity.append(element('small', 'الشراء ' + formatDate(invoice.purchaseDate) + ' · '),
+    element('small', age(invoice.purchaseDate), 'age'))
+  const {used, total, done} = status(invoice)
+  const actions = element('div', undefined, 'row')
+  actions.append(element('span', done ? 'مكتملة' : total ? 'متبقي ' + (total - used) : 'بلا خدمات', 'pill'),
+    button('تعديل', () => openEditor(invoice)))
+  head.append(identity, actions)
+  card.append(head)
+  if (invoice.note) card.append(element('p', invoice.note, 'note muted'))
+  const details = element('details', undefined, 'details')
+  details.dataset.id = invoice.id
+  details.open = open.has(invoice.id)
+  details.append(element('summary', total ? 'الخدمات والجلسات · ' + used + ' من ' + total + ' مستخدمة' : 'الخدمات والجلسات'))
+  const items = element('ul', undefined, 'items')
+  for (const item of invoice.items) {
+    const row = element('li', undefined, 'item')
+    const info = element('div')
+    info.append(element('strong', item.name), element('small', item.usedOn ? 'استُخدمت ' + formatDate(item.usedOn) : 'بانتظار الاستعمال'))
+    row.append(info)
+    const actions = element('div', undefined, 'row')
+    if (!item.usedOn) actions.append(button('استعملتها اليوم', () => {
+      const updated = {...invoice, items: invoice.items.map(entry => entry.id === item.id ? {...entry, usedOn: today()} : entry)}
+      save({...data, invoices: replaceInvoice(updated)})
+    }))
+    actions.append(button(item.usedOn ? 'تعديل التاريخ' : 'اختيار تاريخ', () => openEditor(invoice, {dateFor: item.id})))
+    row.append(actions)
+    items.append(row)
+  }
+  if (total) details.append(items)
+  details.append(button('＋ خدمة أو جلسة', () => openEditor(invoice, {add: true})))
+  card.append(details)
+  return card
+}
+function numberEntries() {
+  const select = $('entryOrder')
+  const selected = select.value
+  const entries = Array.from($('entries').children)
+  select.replaceChildren(...entries.map((entry, index) => {
+    const label = 'البند ' + (index + 1)
+    const name = entry.querySelector('.service').value.trim()
+    entry.querySelector('.entryTitle').textContent = label
+    return new Option(name ? label + ' · ' + name : label, entry.dataset.id)
+  }))
+  if (entries.some(entry => entry.dataset.id === selected)) select.value = selected
+  $('reorder').hidden = entries.length < 2
+  updateOrderButtons()
+}
+function updateOrderButtons() {
+  const select = $('entryOrder')
+  $('moveUp').disabled = select.selectedIndex <= 0
+  $('moveDown').disabled = select.selectedIndex < 0 || select.selectedIndex >= select.length - 1
+}
+function moveEntry(offset) {
+  const list = $('entries')
+  const index = $('entryOrder').selectedIndex
+  const entry = list.children[index]
+  const neighbor = list.children[index + offset]
+  if (!entry || !neighbor) return
+  if (offset < 0) neighbor.before(entry)
+  else neighbor.after(entry)
+  numberEntries()
+  const arrow = $(offset < 0 ? 'moveUp' : 'moveDown')
+  if (arrow.disabled) $('entryOrder').focus()
+}
+function addEntry(item = {id: uid(), name: '', usedOn: ''}) {
+  const entry = $('entryTemplate').content.firstElementChild.cloneNode(true)
+  entry.dataset.id = item.id
+  entry.querySelector('.service').value = item.name
+  entry.querySelector('.usedOn').value = item.usedOn
+  entry.querySelector('.remove').addEventListener('click', () => {
+    entry.remove()
+    numberEntries()
+  })
+  $('entries').append(entry)
+  numberEntries()
+  return entry
+}
+function openEditor(invoice, options = {}) {
+  if (recovery) return
+  editing = invoice ?? null
+  $('invoiceForm').reset()
+  $('formNotice').textContent = ''
+  $('editorTitle').textContent = invoice ? 'تعديل الفاتورة' : 'فاتورة جديدة'
+  $('number').value = invoice?.number ?? ''
+  $('purchase').value = invoice?.purchaseDate ?? today()
+  $('place').value = invoice?.place ?? ''
+  $('note').value = invoice?.note ?? ''
+  $('deleteInvoice').hidden = !invoice
+  $('entries').replaceChildren()
+  for (const item of invoice?.items ?? []) addEntry(item)
+  numberEntries()
+  $('editor').showModal()
+  if (options.add) addEntry().querySelector('.service').focus()
+  if (options.dateFor) {
+    Array.from($('entries').children).find(entry => entry.dataset.id === options.dateFor)?.querySelector('.usedOn').focus()
+  }
+}
+$('add').addEventListener('click', () => openEditor())
+$('close').addEventListener('click', () => $('editor').close())
+$('addItem').addEventListener('click', () => addEntry().querySelector('.service').focus())
+$('entries').addEventListener('input', event => {
+  if (event.target.matches('.service')) numberEntries()
+})
+$('entryOrder').addEventListener('change', updateOrderButtons)
+$('moveUp').addEventListener('click', () => moveEntry(-1))
+$('moveDown').addEventListener('click', () => moveEntry(1))
+$('deleteInvoice').addEventListener('click', () => {
+  if (editing && confirm('تحذفين الفاتورة وكل خدماتها وجلساتها؟') &&
+      save({...data, invoices: data.invoices.filter(invoice => invoice.id !== editing.id)})) $('editor').close()
+})
+$('invoiceForm').addEventListener('submit', event => {
+  event.preventDefault()
+  const invoice = {
+    id: editing?.id ?? uid(),
+    number: $('number').value.trim(),
+    place: $('place').value.trim(),
+    purchaseDate: $('purchase').value,
+    note: $('note').value.trim(),
+    items: Array.from($('entries').children, entry => ({
+      id: entry.dataset.id, name: entry.querySelector('.service').value.trim(), usedOn: entry.querySelector('.usedOn').value
+    }))
+  }
+  if (!validInvoice(invoice)) {
+    $('formNotice').textContent = 'تأكدي من رقم الفاتورة وتاريخ الشراء واسم كل خدمة أضفتيها.'
+    return
+  }
+  const identityChanged = invoice.number !== editing?.number || invoice.place !== editing?.place
+  const number = normalizeNumber(invoice.number)
+  if (identityChanged && data.invoices.some(old =>
+    old.id !== invoice.id && old.place === invoice.place && normalizeNumber(old.number) === number
+  )) {
+    $('formNotice').textContent = 'فيه فاتورة بهذا الرقم في نفس المكان.'
+    return
+  }
+  const next = decode({...data, invoices: editing ? replaceInvoice(invoice) : [...data.invoices, invoice]})
+  if (save(next)) $('editor').close()
+})
+$('search').addEventListener('input', render)
+$('placeFilter').addEventListener('change', render)
+document.querySelectorAll('[data-filter]').forEach(control => control.addEventListener('click', () => {
+  statusFilter = control.dataset.filter
+  render()
+}))
+$('export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([recovery ? unreadable : JSON.stringify(data, null, 2)], {type: 'application/json'}))
+  const link = element('a')
+  link.href = url
+  link.download = (recovery ? 'orders-recovery-' : 'orders-') + today() + '.json'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+})
+$('import').addEventListener('click', () => $('file').click())
+$('file').addEventListener('change', async event => {
+  const file = event.target.files[0]
+  if (!file) return
+  try {
+    const restored = decode(JSON.parse(await file.text()))
+    if (confirm('استرجاع النسخة يستبدل الفواتير والخيارات الحالية. تكمّلين؟') && save(restored, {restore: true})) {
+      statusFilter = 'all'
+      $('search').value = ''
+      $('placeFilter').value = 'all'
+      render()
+      notify('تم استرجاع النسخة.')
+    }
+  } catch {
+    notify('ملف النسخة غير صالح. السجل الحالي ما تغيّر.')
+  } finally {
+    event.target.value = ''
+  }
+})
+// Reflect the new day when returning to a page left open overnight.
+let renderedDay = today()
+function refreshAge() {
+  if (today() === renderedDay) return
+  renderedDay = today()
+  render()
+}
+setInterval(refreshAge, 60000)
+document.addEventListener('visibilitychange', refreshAge)
+render()
+</script>
+</body>
+</html>
